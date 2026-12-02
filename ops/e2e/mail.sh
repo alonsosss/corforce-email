@@ -1988,6 +1988,11 @@ barrido() {
 }
 marcas_de_dani() { sql mail_cell_pe_01 "SELECT count(*) FROM mail.mailbox_deletions WHERE username = 'dani@acme.test'"; }
 en_garbage() { en dovecot-mail sh -c 'ls /var/vmail/_garbage/' 2>/dev/null | grep -E "^[0-9]{10}_$1\$"; }
+# El cron de Dovecot lanza el mismo barrido en cada multiplo de 5 minutos: si cae en este bloque, atiende la
+# marca antes que la pasada forzada. Se congela crond (supervisor no lo ve detenido) y se espera al cerrojo
+# por si ya habia una pasada en curso.
+en dovecot-mail pkill -STOP -x crond && en dovecot-mail flock /var/vmail/_garbage/.reconcile.lock true \
+  && ok "el cron de Dovecot queda en pausa mientras la prueba fuerza el barrido" || mal "no se pudo pausar el cron de Dovecot"
 barrido
 expect "una pasada con todos los buzones vivos termina bien" "$BARRIDO_RC" "0"
 contains "y no mueve nada" "$BARRIDO_OUT" " 0 movidos a _garbage"
@@ -2035,6 +2040,7 @@ barrido
 expect "otra pasada con el dani nuevo vivo termina bien" "$BARRIDO_RC" "0"
 contains "y no mueve nada" "$BARRIDO_OUT" " 0 movidos a _garbage"
 maildir_de dani && ok "el maildir del dani nuevo sigue en su sitio" || mal "el barrido movio el maildir del dani recreado"
+en dovecot-mail pkill -CONT -x crond && ok "el cron de Dovecot se reanuda" || mal "no se pudo reanudar el cron de Dovecot"
 
 echo "== Verificacion en dos pasos, contrasenas de aplicacion y reenvio externo (docs/Plan_Webmail_Seguridad.md)"
 # erika es un buzon propio de esta seccion: activar la verificacion le cambia la credencial de IMAP.

@@ -30,6 +30,7 @@ solo se enlaza. Las entradas más recientes van arriba.
 
 | Fecha | Incidente | Impacto | Guardarrail |
 |---|---|---|---|
+| 2026-12-02 | [`make e2e-mail` corría el barrido de maildir a la vez que el cron de Dovecot](#2026-12-02--make-e2e-mail-corría-el-barrido-de-maildir-a-la-vez-que-el-cron-de-dovecot) | Ejecución nocturna en rojo (#49) y despliegue retenido; sin impacto en producción | `make e2e-mail` pausa `crond` en ese bloque |
 | 2026-11-20 | [La CI en rojo por GO-2026-6859 en net/http de Go 1.26.10](#2026-11-20--la-ci-en-rojo-por-go-2026-6859-en-nethttp-de-go-12610) | Puerta de `govulncheck` en rojo en `main`; despliegue retenido; sin impacto en producción | La puerta `govulncheck` de la CI y la de `deploy-ecr.sh` |
 | 2026-11-20 | [`make e2e-mail` esperaba la cola diferida y Postfix tenía el mensaje en activa](#2026-11-20--make-e2e-mail-esperaba-la-cola-diferida-y-postfix-tenia-el-mensaje-en-activa) | Ejecución nocturna en rojo (#46, antes #39) y despliegue de motores retenido; sin impacto en producción | `make e2e-mail` cuenta la cola activa y la diferida |
 | 2026-10-12 | [Las reservas de citas y los recordatorios fallaban con 503 por el límite de mail-directory](#2026-10-12--las-reservas-de-citas-y-los-recordatorios-fallaban-con-503-por-el-límite-de-mail-directory) | `make e2e-mail` en rojo en `main` (#29); nada llegó a producción | `make e2e-mail` y `ratelimit_test.go` |
@@ -101,6 +102,19 @@ solo se enlaza. Las entradas más recientes van arriba.
 | Que no se repita | `WebmailApp.test.tsx` (tras el cierre no se arrastra la dirección, sin sesión sí) y las pruebas del store; probado que la prueba falla sin el arreglo |
 | Detalle | `web/src/pages/webmail/WebmailApp.tsx`, `web/src/webmail/store.ts` |
 | Desplegado | 2026-10-12, `1f7b494` (web) |
+
+### 2026-12-02 · `make e2e-mail` corría el barrido de maildir a la vez que el cron de Dovecot
+
+| | |
+|---|---|
+| Detectado | Incidencia #49, abierta por la ejecución programada sobre `0082c18`; otra ejecución del mismo commit pasó y la cerró |
+| Síntoma | Tres `FALLA` en la pasada forzada tras borrar `dani`: la salida decía `0 movidos a _garbage, 0 marcas de baja leidas`, aunque el paso anterior había visto la marca viva. Las comprobaciones de estado (maildir en `_garbage`, marca consumida) pasaron |
+| Impacto | Una ejecución en rojo; `deploy-mail.sh` y `deploy-ecr.sh` retenidos hasta el siguiente verde. Sin impacto en producción: el buzón se barrió correctamente |
+| Causa raíz | El cron del contenedor de Dovecot lanza `maildir_reconcile.sh` cada 5 minutos. Cayó entre la comprobación de la marca y la pasada forzada, y la atendió él. Deducida de la salida de la incidencia y del `crontab`; no se leyó el registro completo de la ejecución |
+| Solución | La prueba congela `crond` (`SIGSTOP`) y espera el cerrojo `.reconcile.lock` antes del bloque, y lo reanuda al terminar |
+| Que no se repita | `ops/e2e/mail.sh`: el bloque falla si no puede pausar o reanudar el cron |
+| Detalle | `ops/e2e/mail.sh`, bloque del maildir de un buzón borrado; `deploy/mail/dovecot/crontab` |
+| Desplegado | No aplica (solo cambia la prueba) |
 
 ### 2026-11-20 · La CI en rojo por GO-2026-6859 en net/http de Go 1.26.10
 
