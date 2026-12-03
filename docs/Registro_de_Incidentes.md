@@ -130,7 +130,7 @@ solo se enlaza. Las entradas más recientes van arriba.
 | Solución | `postfix-tlspol` v1.14.5 (Go 1.27.3, `x/net` v0.62.0). Escaneo local con Trivy: 0 críticas y 0 altas. Se descartó la v1.16.0 porque añade comprobación de versiones y recuento de instalaciones |
 | Que no se repita | El escaneo mensual ya detecta y pone plazo; no hay nada que obligue a cumplirlo. Queda como mejora que `estado-produccion.sh` avise de los plazos vencidos |
 | Detalle | `deploy/mail/UPSTREAM.md`, secciones 5 y 9 |
-| Desplegado | Pendiente |
+| Desplegado | 2026-12-03, `b3e3703` (`postfix-tlspol-mail`); verificadas las consultas MTA-STS y DANE desde Postfix |
 
 ### 2026-12-02 · La CI en rojo por GO-2026-7029 en go-smtp, usado por el relay SMTP
 
@@ -142,7 +142,7 @@ solo se enlaza. Las entradas más recientes van arriba.
 | Causa raíz | Aviso publicado después de la última CI verde: el código no cambió, cambió la base de vulnerabilidades |
 | Solución | `go-smtp` v0.25.1, que lo corrige; `govulncheck ./...` sin alcanzables, `go build`, `go vet`, pruebas de `smtp-relay` y `make checks` en verde |
 | Que no se repita | Ya existe: la puerta `govulncheck` de la CI y la de `deploy-ecr.sh`. No se puede evitar que se publiquen avisos nuevos; el guardarrail es detectarlos antes de desplegar |
-| Desplegado | Pendiente: afecta a `smtp-relay` |
+| Desplegado | 2026-12-03, `5d097e8` |
 
 ### 2026-12-02 · `make e2e-mail` corría el barrido de maildir a la vez que el cron de Dovecot
 
@@ -167,7 +167,7 @@ solo se enlaza. Las entradas más recientes van arriba.
 | Causa raíz | Aviso publicado después de la última CI verde: el código no cambió, cambió la base de vulnerabilidades |
 | Solución | `go 1.26.11`, que lo corrige; `govulncheck ./...` sin alcanzables, `go build`, `go vet` y `make checks` en verde |
 | Que no se repita | Ya existe: la puerta `govulncheck` de la CI y la de `deploy-ecr.sh`. No se puede evitar que se publiquen avisos nuevos; el guardarrail es detectarlos antes de desplegar |
-| Desplegado | Pendiente: afecta a todos los servicios Go |
+| Desplegado | 2026-12-03, `5d097e8` |
 
 ### 2026-11-20 · `make e2e-mail` esperaba la cola diferida y Postfix tenía el mensaje en activa
 
@@ -387,4 +387,4 @@ solo se enlaza. Las entradas más recientes van arriba.
 | Causa raíz | Avisos publicados después de la última CI verde: el código no cambió, cambió la base de vulnerabilidades |
 | Solución | `go 1.26.10` y `golang.org/x/net` v0.62.0 (con sus `x/crypto`, `x/sync`, `x/sys` y `x/text`); `govulncheck ./...` sin alcanzables, `go vet`, pruebas de `templates`, `webmail` y `pkg` y `make checks` en verde |
 | Que no se repita | Ya existe: la puerta `govulncheck` de la CI y la puerta de CI de `deploy-ecr.sh` frenaron el despliegue. No se puede evitar que se publiquen avisos nuevos; el guardarrail es detectarlos antes de desplegar |
-| Desplegado | Pendiente: afecta a `templates` y `webmail` |
+| Desplegado | 2026-11-08, `a1ba11c` |
