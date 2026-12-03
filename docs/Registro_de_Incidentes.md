@@ -30,6 +30,7 @@ solo se enlaza. Las entradas más recientes van arriba.
 
 | Fecha | Incidente | Impacto | Guardarrail |
 |---|---|---|---|
+| 2026-12-03 | [`make e2e-mail`: la puntuación antispam respondió 503 y no quedó la causa](#2026-12-03--make-e2e-mail-la-puntuación-antispam-respondió-503-y-no-quedó-la-causa) | Una ejecución en rojo y despliegue de motores retenido; sin impacto en producción | La prueba vuelca el error de `mail-security` y de Rspamd cuando ocurre |
 | 2026-12-03 | [Seis vulnerabilidades altas en postfix-tlspol con el plazo vencido](#2026-12-03--seis-vulnerabilidades-altas-en-postfix-tlspol-con-el-plazo-vencido) | `postfix-tlspol` en producción con paquetes vulnerables más allá del plazo de 14 días | Escaneo mensual `imagenes-motores.yml` |
 | 2026-12-02 | [La CI en rojo por GO-2026-7029 en go-smtp, usado por el relay SMTP](#2026-12-02--la-ci-en-rojo-por-go-2026-7029-en-go-smtp-usado-por-el-relay-smtp) | Puerta de `govulncheck` en rojo en `main`; despliegue retenido; `smtp-relay` en producción sigue con la versión afectada hasta desplegar | La puerta `govulncheck` de la CI y la de `deploy-ecr.sh` |
 | 2026-12-02 | [`make e2e-mail` corría el barrido de maildir a la vez que el cron de Dovecot](#2026-12-02--make-e2e-mail-corría-el-barrido-de-maildir-a-la-vez-que-el-cron-de-dovecot) | Ejecución nocturna en rojo (#49) y despliegue retenido; sin impacto en producción | `make e2e-mail` pausa `crond` en ese bloque |
@@ -104,6 +105,19 @@ solo se enlaza. Las entradas más recientes van arriba.
 | Que no se repita | `WebmailApp.test.tsx` (tras el cierre no se arrastra la dirección, sin sesión sí) y las pruebas del store; probado que la prueba falla sin el arreglo |
 | Detalle | `web/src/pages/webmail/WebmailApp.tsx`, `web/src/webmail/store.ts` |
 | Desplegado | 2026-10-12, `1f7b494` (web) |
+
+### 2026-12-03 · `make e2e-mail`: la puntuación antispam respondió 503 y no quedó la causa
+
+| | |
+|---|---|
+| Detectado | Flujo de motores sobre `8fd6ca8` (ejecución 47084714307), que solo cambiaba la versión de `postfix-tlspol` |
+| Síntoma | 3 fallos: `spam-check` respondió 503 en lugar de 200 y, en consecuencia, faltaron el veredicto y la métrica. 933 comprobaciones pasaron |
+| Impacto | Despliegue de motores retenido hasta el siguiente verde. Sin impacto en producción |
+| Causa raíz | **No determinada.** El 503 significa que `mail-security` no obtuvo respuesta válida del controller de Rspamd (plazo de 8 s). La línea con el error quedó fuera del diagnóstico, que solo vuelca las últimas 12 de cada contenedor. `postfix-tlspol` no interviene en esa ruta |
+| Solución | Ninguna en el producto. La prueba imprime la respuesta, el aviso de `mail-security` y el registro de Rspamd cuando la puntuación falla |
+| Que no se repita | No hay guardarrail sin causa. El diagnóstico nuevo permite fijarla si se repite |
+| Detalle | `ops/e2e/mail.sh`, bloque de puntuación antispam |
+| Desplegado | No aplica |
 
 ### 2026-12-03 · Seis vulnerabilidades altas en postfix-tlspol con el plazo vencido
 

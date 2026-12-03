@@ -2301,6 +2301,11 @@ spam_check() { # spam_check <cuerpo JSON>: deja SC_CODE y SC_BODY
 }
 spam_check "$(python3 -c 'import json, sys; print(json.dumps({"message": sys.argv[1]}))' "$SPAM_MIME")"
 expect "mail-security puntua la plantilla con Rspamd" "$SC_CODE" "200"
+if [[ "$SC_CODE" != 200 ]]; then # la causa solo esta en estos registros y el diagnostico final no llega tan atras
+  echo "     respuesta: ${SC_BODY:0:300}" >&2
+  docker logs "$(c mail-security)" 2>&1 | grep 'puntuacion antispam no disponible' | tail -3 | sed 's/^/     /' >&2
+  docker logs --tail 40 "$(c rspamd-mail)" 2>&1 | sed 's/^/     /' >&2
+fi
 SC_RESUMEN=$(echo "$SC_BODY" | python3 -c 'import json, sys
 d = json.load(sys.stdin)["data"]
 s = [x["score"] for x in d["symbols"]]
