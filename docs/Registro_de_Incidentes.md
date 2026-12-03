@@ -30,6 +30,7 @@ solo se enlaza. Las entradas más recientes van arriba.
 
 | Fecha | Incidente | Impacto | Guardarrail |
 |---|---|---|---|
+| 2026-12-03 | [Seis vulnerabilidades altas en postfix-tlspol con el plazo vencido](#2026-12-03--seis-vulnerabilidades-altas-en-postfix-tlspol-con-el-plazo-vencido) | `postfix-tlspol` en producción con paquetes vulnerables más allá del plazo de 14 días | Escaneo mensual `imagenes-motores.yml` |
 | 2026-12-02 | [La CI en rojo por GO-2026-7029 en go-smtp, usado por el relay SMTP](#2026-12-02--la-ci-en-rojo-por-go-2026-7029-en-go-smtp-usado-por-el-relay-smtp) | Puerta de `govulncheck` en rojo en `main`; despliegue retenido; `smtp-relay` en producción sigue con la versión afectada hasta desplegar | La puerta `govulncheck` de la CI y la de `deploy-ecr.sh` |
 | 2026-12-02 | [`make e2e-mail` corría el barrido de maildir a la vez que el cron de Dovecot](#2026-12-02--make-e2e-mail-corría-el-barrido-de-maildir-a-la-vez-que-el-cron-de-dovecot) | Ejecución nocturna en rojo (#49) y despliegue retenido; sin impacto en producción | `make e2e-mail` pausa `crond` en ese bloque |
 | 2026-11-20 | [La CI en rojo por GO-2026-6859 en net/http de Go 1.26.10](#2026-11-20--la-ci-en-rojo-por-go-2026-6859-en-nethttp-de-go-12610) | Puerta de `govulncheck` en rojo en `main`; despliegue retenido; sin impacto en producción | La puerta `govulncheck` de la CI y la de `deploy-ecr.sh` |
@@ -103,6 +104,19 @@ solo se enlaza. Las entradas más recientes van arriba.
 | Que no se repita | `WebmailApp.test.tsx` (tras el cierre no se arrastra la dirección, sin sesión sí) y las pruebas del store; probado que la prueba falla sin el arreglo |
 | Detalle | `web/src/pages/webmail/WebmailApp.tsx`, `web/src/webmail/store.ts` |
 | Desplegado | 2026-10-12, `1f7b494` (web) |
+
+### 2026-12-03 · Seis vulnerabilidades altas en postfix-tlspol con el plazo vencido
+
+| | |
+|---|---|
+| Detectado | Incidencia #35 del escaneo `imagenes-motores.yml`, abierta desde el 2026-11-01; se atendió al revisar las incidencias abiertas |
+| Síntoma | Seis altas con arreglo publicado en el binario de `postfix-tlspol`: biblioteca estándar de Go 1.27.1 y `golang.org/x/net` v0.58.0 |
+| Impacto | Paquetes vulnerables en producción; el plazo de 14 días venció el 2026-11-15. No hay explotación conocida |
+| Causa raíz | La etiqueta `v1.14.0` que se compila fija esas versiones en su `go.mod`: reconstruir no lo corregía. La incidencia estaba asignada y con fecha límite, pero nadie actuó |
+| Solución | `postfix-tlspol` v1.14.5 (Go 1.27.3, `x/net` v0.62.0). Escaneo local con Trivy: 0 críticas y 0 altas. Se descartó la v1.16.0 porque añade comprobación de versiones y recuento de instalaciones |
+| Que no se repita | El escaneo mensual ya detecta y pone plazo; no hay nada que obligue a cumplirlo. Queda como mejora que `estado-produccion.sh` avise de los plazos vencidos |
+| Detalle | `deploy/mail/UPSTREAM.md`, secciones 5 y 9 |
+| Desplegado | Pendiente |
 
 ### 2026-12-02 · La CI en rojo por GO-2026-7029 en go-smtp, usado por el relay SMTP
 
