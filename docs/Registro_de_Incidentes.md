@@ -30,6 +30,7 @@ solo se enlaza. Las entradas más recientes van arriba.
 
 | Fecha | Incidente | Impacto | Guardarrail |
 |---|---|---|---|
+| 2026-12-02 | [La CI en rojo por GO-2026-7029 en go-smtp, usado por el relay SMTP](#2026-12-02--la-ci-en-rojo-por-go-2026-7029-en-go-smtp-usado-por-el-relay-smtp) | Puerta de `govulncheck` en rojo en `main`; despliegue retenido; `smtp-relay` en producción sigue con la versión afectada hasta desplegar | La puerta `govulncheck` de la CI y la de `deploy-ecr.sh` |
 | 2026-12-02 | [`make e2e-mail` corría el barrido de maildir a la vez que el cron de Dovecot](#2026-12-02--make-e2e-mail-corría-el-barrido-de-maildir-a-la-vez-que-el-cron-de-dovecot) | Ejecución nocturna en rojo (#49) y despliegue retenido; sin impacto en producción | `make e2e-mail` pausa `crond` en ese bloque |
 | 2026-11-20 | [La CI en rojo por GO-2026-6859 en net/http de Go 1.26.10](#2026-11-20--la-ci-en-rojo-por-go-2026-6859-en-nethttp-de-go-12610) | Puerta de `govulncheck` en rojo en `main`; despliegue retenido; sin impacto en producción | La puerta `govulncheck` de la CI y la de `deploy-ecr.sh` |
 | 2026-11-20 | [`make e2e-mail` esperaba la cola diferida y Postfix tenía el mensaje en activa](#2026-11-20--make-e2e-mail-esperaba-la-cola-diferida-y-postfix-tenia-el-mensaje-en-activa) | Ejecución nocturna en rojo (#46, antes #39) y despliegue de motores retenido; sin impacto en producción | `make e2e-mail` cuenta la cola activa y la diferida |
@@ -102,6 +103,18 @@ solo se enlaza. Las entradas más recientes van arriba.
 | Que no se repita | `WebmailApp.test.tsx` (tras el cierre no se arrastra la dirección, sin sesión sí) y las pruebas del store; probado que la prueba falla sin el arreglo |
 | Detalle | `web/src/pages/webmail/WebmailApp.tsx`, `web/src/webmail/store.ts` |
 | Desplegado | 2026-10-12, `1f7b494` (web) |
+
+### 2026-12-02 · La CI en rojo por GO-2026-7029 en go-smtp, usado por el relay SMTP
+
+| | |
+|---|---|
+| Detectado | Job `Backend (Go)` de la CI de `f1ecc6e`, paso `Vulnerabilidades alcanzables (Go)` |
+| Síntoma | GO-2026-7029, reserva de memoria sin límite durante una transacción `BDAT` en `github.com/emersion/go-smtp` v0.25.0, alcanzable desde `smtp-relay` (`smtp.Server.ServeTLS`) |
+| Impacto | Despliegue retenido por la puerta de CI. `smtp-relay` en producción sigue con la versión afectada hasta que se despliegue; no hay explotación conocida ni se ha comprobado si exige una sesión autenticada |
+| Causa raíz | Aviso publicado después de la última CI verde: el código no cambió, cambió la base de vulnerabilidades |
+| Solución | `go-smtp` v0.25.1, que lo corrige; `govulncheck ./...` sin alcanzables, `go build`, `go vet`, pruebas de `smtp-relay` y `make checks` en verde |
+| Que no se repita | Ya existe: la puerta `govulncheck` de la CI y la de `deploy-ecr.sh`. No se puede evitar que se publiquen avisos nuevos; el guardarrail es detectarlos antes de desplegar |
+| Desplegado | Pendiente: afecta a `smtp-relay` |
 
 ### 2026-12-02 · `make e2e-mail` corría el barrido de maildir a la vez que el cron de Dovecot
 
